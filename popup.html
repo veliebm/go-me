@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>My Go Links</h1>
+
+    <form id="add-form">
+      <input
+        id="key-input"
+        type="text"
+        placeholder="shortlink (e.g. todos or go/drive)"
+        autocomplete="off"
+        required
+      />
+      <input
+        id="url-input"
+        type="text"
+        placeholder="https://example.com"
+        autocomplete="off"
+        required
+      />
+      <button type="submit">Add</button>
+    </form>
+    <p id="error" hidden></p>
+
+    <ul id="list"></ul>
+    <p id="empty" hidden>
+      No links yet. Add one above — the URL field is prefilled with the current
+      tab.
+    </p>
+
+    <p class="hint">
+      Use it: type <code>docs/</code> or <code>go/drive</code> in the address
+      bar, or <code>go</code>&nbsp;+&nbsp;space&nbsp;+&nbsp;<code>todos</code>.
+    </p>
+
+    <script src="popup.js"></script>
+  </body>
+</html>
