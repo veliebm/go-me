@@ -1,17 +1,11 @@
+import { normalizeKey } from "./lib.js";
+
 const keyInput = document.getElementById("key-input");
 const urlInput = document.getElementById("url-input");
 const form = document.getElementById("add-form");
 const errorEl = document.getElementById("error");
 const listEl = document.getElementById("list");
 const emptyEl = document.getElementById("empty");
-
-function normalizeKey(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/\/+$/, "");
-}
 
 function showError(msg) {
   errorEl.textContent = msg;

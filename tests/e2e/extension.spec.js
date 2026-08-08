@@ -1,0 +1,89 @@
+import { test, expect, seedLinks } from "./fixtures.js";
+
+// Redirect targets point at the extension's own popup page so the tests
+// never touch the network.
+
+test("navigating to docs/ redirects to the saved URL", async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const target = `chrome-extension://${extensionId}/popup.html`;
+  await seedLinks(serviceWorker, { docs: target });
+
+  const page = await context.newPage();
+  // The extension's tabs.update aborts this navigation mid-flight, so don't
+  // await it — poll for the redirect landing instead.
+  page.goto("http://docs/").catch(() => {});
+  await expect.poll(() => page.url(), { timeout: 10_000 }).toBe(target);
+});
+
+test("navigating to go/drive resolves the multi-segment key", async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const target = `chrome-extension://${extensionId}/popup.html`;
+  await seedLinks(serviceWorker, { "go/drive": target });
+
+  const page = await context.newPage();
+  page.goto("http://go/drive").catch(() => {});
+  await expect.poll(() => page.url(), { timeout: 10_000 }).toBe(target);
+});
+
+test("dotted hostnames are left alone", async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const target = `chrome-extension://${extensionId}/popup.html`;
+  // "docs.internal" contains a dot, so it must not match the "docs" link.
+  await seedLinks(serviceWorker, { docs: target });
+
+  const page = await context.newPage();
+  await page.goto("http://docs.internal/").catch(() => {});
+  await page.waitForTimeout(750);
+  expect(page.url()).not.toBe(target);
+});
+
+test("popup adds, lists, and deletes a link", async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+
+  // Add: key gets normalized, URL gets https:// prepended.
+  await page.fill("#key-input", "Todos/");
+  await page.fill("#url-input", "docs.google.com/document/d/abc");
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#list li")).toHaveCount(1);
+  await expect(page.locator(".link-key")).toHaveText("todos");
+
+  const { links } = await serviceWorker.evaluate(() =>
+    chrome.storage.sync.get("links"),
+  );
+  expect(links.todos).toBe("https://docs.google.com/document/d/abc");
+
+  // Delete
+  await page.click(".delete-btn");
+  await expect(page.locator("#list li")).toHaveCount(0);
+  await expect(page.locator("#empty")).toBeVisible();
+});
+
+test("popup rejects an invalid shortlink", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+
+  await page.fill("#key-input", "bad key!");
+  await page.fill("#url-input", "https://example.com");
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#error")).toBeVisible();
+  await expect(page.locator("#list li")).toHaveCount(0);
+});

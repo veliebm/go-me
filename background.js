@@ -1,3 +1,5 @@
+import { normalizeKey, resolveKey, escapeXml } from "./lib.js";
+
 // Shortlinks are stored in chrome.storage.sync as one object:
 //   { "todos": "https://docs.google.com/...", "docs": "https://docs.google.com", "go/drive": "https://drive.google.com" }
 
@@ -6,20 +8,8 @@ async function getLinks() {
   return links;
 }
 
-// "Go/Drive/" -> "go/drive", "http://docs/" -> "docs"
-function normalizeKey(text) {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/^https?:\/\//, "")
-    .replace(/\/+$/, "");
-}
-
 async function resolve(text) {
-  const links = await getLinks();
-  const key = normalizeKey(text);
-  // "drive" also matches a saved "go/drive" so `go drive` works in the omnibox
-  return links[key] ?? links["go/" + key] ?? null;
+  return resolveKey(await getLinks(), text);
 }
 
 // --- Address-bar navigation: intercept single-label hosts like http://docs/ or http://go/drive ---
@@ -44,15 +34,6 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
 });
 
 // --- Omnibox: type "go" + space + shortlink ---
-
-function escapeXml(s) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
 
 chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
   const links = await getLinks();
