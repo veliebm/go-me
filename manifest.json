@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "My Go Links",
+  "name": "Go Me!",
   "version": "1.0.0",
   "description": "Personal shortlinks: type docs or go/drive in the address bar.",
   "permissions": ["storage", "webNavigation"],
@@ -10,7 +10,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "My Go Links"
+    "default_title": "Go Me!"
   },
   "icons": {
     "16": "icons/icon16.png",
