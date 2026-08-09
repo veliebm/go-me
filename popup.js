@@ -1,4 +1,5 @@
 import { normalizeKey } from "./lib.js";
+import { getLinks, setLink, deleteLink } from "./storage.js";
 
 const keyInput = document.getElementById("key-input");
 const urlInput = document.getElementById("url-input");
@@ -10,11 +11,6 @@ const emptyEl = document.getElementById("empty");
 function showError(msg) {
   errorEl.textContent = msg;
   errorEl.hidden = !msg;
-}
-
-async function getLinks() {
-  const { links = {} } = await chrome.storage.sync.get("links");
-  return links;
 }
 
 async function render() {
@@ -47,10 +43,8 @@ async function render() {
     del.textContent = "✕";
     del.title = `Delete ${key}`;
     del.addEventListener("click", async () => {
-      const current = await getLinks();
-      delete current[key];
       try {
-        await chrome.storage.sync.set({ links: current });
+        await deleteLink(key);
       } catch (e) {
         showError(`Couldn't delete: ${e.message ?? e}`);
         return;
@@ -94,13 +88,12 @@ form.addEventListener("submit", async (e) => {
     return;
   }
 
-  const links = await getLinks();
-  links[key] = url;
   try {
-    await chrome.storage.sync.set({ links });
+    await setLink(key, url);
   } catch (e) {
-    // Most likely the 8 KB sync-storage item quota; sync throttling is
-    // also possible. Either way the save didn't happen — say so.
+    // Most likely the 8 KB per-item quota (a giant URL) or the 512-item /
+    // 100 KB sync budget; throttling is also possible. Either way the save
+    // didn't happen — say so.
     showError(`Couldn't save: ${e.message ?? e}`);
     return;
   }

@@ -1,12 +1,5 @@
 import { resolveKey, searchQuery } from "./lib.js";
-
-// Shortlinks are stored in chrome.storage.sync as one object:
-//   { "todos": "https://docs.google.com/...", "docs": "https://docs.google.com", "go/drive": "https://drive.google.com" }
-
-async function getLinks() {
-  const { links = {} } = await chrome.storage.sync.get("links");
-  return links;
-}
+import { getLinks } from "./storage.js";
 
 async function resolve(text) {
   return resolveKey(await getLinks(), text);

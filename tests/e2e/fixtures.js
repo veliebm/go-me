@@ -37,8 +37,11 @@ export const test = base.extend({
 export const expect = test.expect;
 
 export async function seedLinks(serviceWorker, links) {
+  const items = Object.fromEntries(
+    Object.entries(links).map(([key, url]) => ["link:" + key, url]),
+  );
   await serviceWorker.evaluate(
-    (links) => chrome.storage.sync.set({ links }),
-    links,
+    (items) => chrome.storage.sync.set(items),
+    items,
   );
 }

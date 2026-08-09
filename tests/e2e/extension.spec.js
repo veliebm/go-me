@@ -98,6 +98,32 @@ test("search rescue redirects omnibox-generated searches on every supported engi
   }
 });
 
+test("a collection larger than the old 8 KB single-item ceiling still saves", async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  // Six ~1.9 KB URLs ≈ 11 KB of links — impossible in the single-item shape,
+  // comfortable per-item.
+  const links = {};
+  for (let i = 0; i < 6; i++) {
+    links[`big${i}`] = `https://example.com/${"x".repeat(1900)}`;
+  }
+  await seedLinks(serviceWorker, links);
+
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+  await expect(page.locator("#list li")).toHaveCount(6);
+
+  // Adding one more still works — the old shape would reject any save now.
+  await page.fill("#key-input", "extra");
+  await page.fill("#url-input", "https://example.com/extra");
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#list li")).toHaveCount(7);
+  await expect(page.locator("#error")).toBeHidden();
+});
+
 test("popup adds, lists, and deletes a link", async ({
   context,
   serviceWorker,
@@ -114,10 +140,10 @@ test("popup adds, lists, and deletes a link", async ({
   await expect(page.locator("#list li")).toHaveCount(1);
   await expect(page.locator(".link-key")).toHaveText("todos");
 
-  const { links } = await serviceWorker.evaluate(() =>
-    chrome.storage.sync.get("links"),
+  const items = await serviceWorker.evaluate(() =>
+    chrome.storage.sync.get("link:todos"),
   );
-  expect(links.todos).toBe("https://docs.google.com/document/d/abc");
+  expect(items["link:todos"]).toBe("https://docs.google.com/document/d/abc");
 
   // Delete
   await page.click(".delete-btn");
