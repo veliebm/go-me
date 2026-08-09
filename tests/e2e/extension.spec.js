@@ -3,7 +3,13 @@ import { test, expect, seedLinks } from "./fixtures.js";
 // Redirect targets point at the extension's own popup page so the tests
 // never touch the network.
 
-test("navigating to docs/ redirects to the saved URL", async ({
+// These first tests drive the webNavigation interceptor with direct
+// page.goto() calls — the equivalent of a bookmark or link to http://docs/.
+// They say nothing about omnibox typing: typed input like "go/drive" goes to
+// search, which the onCommitted search rescue handles (untestable here, since
+// page.goto bypasses omnibox classification).
+
+test("direct navigation to http://docs/ redirects to the saved URL", async ({
   context,
   serviceWorker,
   extensionId,
@@ -18,7 +24,7 @@ test("navigating to docs/ redirects to the saved URL", async ({
   await expect.poll(() => page.url(), { timeout: 10_000 }).toBe(target);
 });
 
-test("navigating to go/drive resolves the multi-segment key", async ({
+test("direct navigation to http://go/drive resolves the multi-segment key", async ({
   context,
   serviceWorker,
   extensionId,
