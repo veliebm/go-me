@@ -27,10 +27,11 @@ Then navigate by typing the key in the address bar. Both forms work:
 
 - `docs/` — the trailing slash makes Chrome treat it as a URL, which the
   extension intercepts before it resolves.
-- `docs` — Chrome turns a bare word into a Google search; the extension
-  watches for address-bar searches whose query exactly matches a saved key
-  and redirects them. (This rescue only works with Google as the default
-  search engine, and only for exact matches — `docs api` stays a search.)
+- `docs` — Chrome turns a bare word into a search with your default engine;
+  the extension watches for address-bar searches whose query exactly matches
+  a saved key and redirects them. Supported engines: Google, DuckDuckGo,
+  Bing, Brave, Ecosia, Kagi, and Yahoo. (Exact matches only — `docs api`
+  stays a search.)
 
 ## Development
 

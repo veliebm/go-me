@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { normalizeKey, resolveKey, googleSearchQuery } from "../../lib.js";
+import { normalizeKey, resolveKey, searchQuery } from "../../lib.js";
 
 test("normalizeKey lowercases and trims whitespace", () => {
   assert.equal(normalizeKey("  Todos  "), "todos");
@@ -41,30 +41,45 @@ test("resolveKey returns null for unknown keys", () => {
   assert.equal(resolveKey({ todos: "https://x.test" }, "todo"), null);
 });
 
-test("googleSearchQuery extracts the query from a search results URL", () => {
+test("searchQuery extracts the query on every supported engine", () => {
+  const cases = [
+    "https://www.google.com/search?q=docs",
+    "https://google.com/search?q=docs",
+    "https://duckduckgo.com/?q=docs",
+    "https://www.bing.com/search?q=docs",
+    "https://search.brave.com/search?q=docs",
+    "https://www.ecosia.org/search?q=docs",
+    "https://kagi.com/search?q=docs",
+    "https://search.yahoo.com/search?p=docs",
+  ];
+  for (const url of cases) {
+    assert.equal(searchQuery(new URL(url)), "docs", url);
+  }
+});
+
+test("searchQuery decodes multi-word queries and ignores extra params", () => {
   assert.equal(
-    googleSearchQuery(new URL("https://www.google.com/search?q=docs")),
-    "docs",
-  );
-  assert.equal(
-    googleSearchQuery(new URL("https://www.google.com/search?q=docs+api&hl=en")),
+    searchQuery(new URL("https://www.google.com/search?q=docs+api&hl=en")),
     "docs api",
-  );
-  assert.equal(
-    googleSearchQuery(new URL("https://google.com/search?q=docs")),
-    "docs",
   );
 });
 
-test("googleSearchQuery returns null for non-search URLs", () => {
-  assert.equal(googleSearchQuery(new URL("https://www.google.com/maps")), null);
-  assert.equal(googleSearchQuery(new URL("https://www.google.com/search")), null);
+test("searchQuery returns null for non-search URLs", () => {
+  assert.equal(searchQuery(new URL("https://www.google.com/maps")), null);
+  assert.equal(searchQuery(new URL("https://www.google.com/search")), null);
+  assert.equal(searchQuery(new URL("https://example.com/search?q=docs")), null);
   assert.equal(
-    googleSearchQuery(new URL("https://example.com/search?q=docs")),
+    searchQuery(new URL("https://docs.google.com/search?q=docs")),
     null,
   );
+  // Yahoo's query param is "p" — a "q" there is not a search we understand.
   assert.equal(
-    googleSearchQuery(new URL("https://docs.google.com/search?q=docs")),
+    searchQuery(new URL("https://search.yahoo.com/search?q=docs")),
+    null,
+  );
+  // DuckDuckGo only matches at the root path.
+  assert.equal(
+    searchQuery(new URL("https://duckduckgo.com/about?q=docs")),
     null,
   );
 });

@@ -52,30 +52,50 @@ test("dotted hostnames are left alone", async ({
   expect(page.url()).not.toBe(target);
 });
 
-test("search rescue redirects an omnibox-generated Google search for a saved key", async ({
+test("search rescue redirects omnibox-generated searches on every supported engine", async ({
   context,
   serviceWorker,
   extensionId,
 }) => {
-  const target = `chrome-extension://${extensionId}/popup.html`;
-  await seedLinks(serviceWorker, { docs: target });
+  // One saved key per engine, each pointing at a distinct fragment so a
+  // passing poll proves that engine's URL was parsed, not a leftover redirect.
+  const searches = {
+    google: "https://www.google.com/search?q=google",
+    duckduckgo: "https://duckduckgo.com/?q=duckduckgo",
+    bing: "https://www.bing.com/search?q=bing",
+    brave: "https://search.brave.com/search?q=brave",
+    ecosia: "https://www.ecosia.org/search?q=ecosia",
+    kagi: "https://kagi.com/search?q=kagi",
+    yahoo: "https://search.yahoo.com/search?p=yahoo",
+  };
+  const targetFor = (key) =>
+    `chrome-extension://${extensionId}/popup.html#${key}`;
+  await seedLinks(
+    serviceWorker,
+    Object.fromEntries(Object.keys(searches).map((k) => [k, targetFor(k)])),
+  );
 
   const page = await context.newPage();
-  // Stub Google so the test never touches the network.
-  await page.route("**://www.google.com/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "stub" }),
+  // Stub every engine so the test never touches the network.
+  await page.route(
+    (url) => url.protocol === "https:",
+    (route) => route.fulfill({ contentType: "text/html", body: "stub" }),
   );
 
   // No automation API reaches the real omnibox, but CDP's Page.navigate can
   // stamp the navigation with the same "generated" transition type Chrome
   // gives omnibox searches, so the real onCommitted listener fires. Only the
-  // omnibox classifier itself (typed "docs" -> Google search) goes untested.
+  // omnibox classifier itself (typed "docs" -> engine search) goes untested.
   const cdp = await context.newCDPSession(page);
-  await cdp.send("Page.navigate", {
-    url: "https://www.google.com/search?q=docs",
-    transitionType: "generated",
-  });
-  await expect.poll(() => page.url(), { timeout: 10_000 }).toBe(target);
+  for (const [key, searchUrl] of Object.entries(searches)) {
+    await cdp.send("Page.navigate", {
+      url: searchUrl,
+      transitionType: "generated",
+    });
+    await expect
+      .poll(() => page.url(), { timeout: 10_000 })
+      .toBe(targetFor(key));
+  }
 });
 
 test("popup adds, lists, and deletes a link", async ({
@@ -105,10 +125,7 @@ test("popup adds, lists, and deletes a link", async ({
   await expect(page.locator("#empty")).toBeVisible();
 });
 
-test("popup rejects an invalid shortlink", async ({
-  context,
-  extensionId,
-}) => {
+test("popup rejects an invalid shortlink", async ({ context, extensionId }) => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/popup.html`);
 
