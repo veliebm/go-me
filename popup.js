@@ -49,7 +49,13 @@ async function render() {
     del.addEventListener("click", async () => {
       const current = await getLinks();
       delete current[key];
-      await chrome.storage.sync.set({ links: current });
+      try {
+        await chrome.storage.sync.set({ links: current });
+      } catch (e) {
+        showError(`Couldn't delete: ${e.message ?? e}`);
+        return;
+      }
+      showError("");
       render();
     });
 
@@ -88,7 +94,14 @@ form.addEventListener("submit", async (e) => {
 
   const links = await getLinks();
   links[key] = url;
-  await chrome.storage.sync.set({ links });
+  try {
+    await chrome.storage.sync.set({ links });
+  } catch (e) {
+    // Most likely the 8 KB sync-storage item quota; sync throttling is
+    // also possible. Either way the save didn't happen — say so.
+    showError(`Couldn't save: ${e.message ?? e}`);
+    return;
+  }
 
   keyInput.value = "";
   await prefillCurrentTab();

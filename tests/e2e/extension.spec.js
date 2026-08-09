@@ -110,3 +110,20 @@ test("popup rejects a dotless target URL but accepts localhost", async ({
   await expect(page.locator("#list li")).toHaveCount(1);
   await expect(page.locator("#error")).toBeHidden();
 });
+
+test("popup surfaces a storage error instead of failing silently", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+
+  // A single link bigger than the 8 KB per-item sync quota makes set() reject.
+  await page.fill("#key-input", "big");
+  await page.fill("#url-input", "https://example.com/" + "x".repeat(9000));
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#error")).toBeVisible();
+  await expect(page.locator("#error")).toContainText("Couldn't save");
+  await expect(page.locator("#list li")).toHaveCount(0);
+});
