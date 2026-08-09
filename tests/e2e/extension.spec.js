@@ -6,8 +6,8 @@ import { test, expect, seedLinks } from "./fixtures.js";
 // These first tests drive the webNavigation interceptor with direct
 // page.goto() calls — the equivalent of a bookmark or link to http://docs/.
 // They say nothing about omnibox typing: typed input like "go/drive" goes to
-// search, which the onCommitted search rescue handles (untestable here, since
-// page.goto bypasses omnibox classification).
+// search, which the onCommitted search rescue handles (see the CDP-driven
+// search-rescue test below — page.goto can't produce a "generated" transition).
 
 test("direct navigation to http://docs/ redirects to the saved URL", async ({
   context,
@@ -50,6 +50,32 @@ test("dotted hostnames are left alone", async ({
   await page.goto("http://docs.internal/").catch(() => {});
   await page.waitForTimeout(750);
   expect(page.url()).not.toBe(target);
+});
+
+test("search rescue redirects an omnibox-generated Google search for a saved key", async ({
+  context,
+  serviceWorker,
+  extensionId,
+}) => {
+  const target = `chrome-extension://${extensionId}/popup.html`;
+  await seedLinks(serviceWorker, { docs: target });
+
+  const page = await context.newPage();
+  // Stub Google so the test never touches the network.
+  await page.route("**://www.google.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "stub" }),
+  );
+
+  // No automation API reaches the real omnibox, but CDP's Page.navigate can
+  // stamp the navigation with the same "generated" transition type Chrome
+  // gives omnibox searches, so the real onCommitted listener fires. Only the
+  // omnibox classifier itself (typed "docs" -> Google search) goes untested.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Page.navigate", {
+    url: "https://www.google.com/search?q=docs",
+    transitionType: "generated",
+  });
+  await expect.poll(() => page.url(), { timeout: 10_000 }).toBe(target);
 });
 
 test("popup adds, lists, and deletes a link", async ({
