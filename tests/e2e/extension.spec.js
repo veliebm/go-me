@@ -86,6 +86,14 @@ test("popup rejects an invalid shortlink", async ({
 
   await expect(page.locator("#error")).toBeVisible();
   await expect(page.locator("#list li")).toHaveCount(0);
+
+  // Dotted keys are rejected too — they'd parse as real hostnames when
+  // typed, so they could never be resolved.
+  await page.fill("#key-input", "my.docs");
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#error")).toBeVisible();
+  await expect(page.locator("#list li")).toHaveCount(0);
 });
 
 test("popup rejects a dotless target URL but accepts localhost", async ({

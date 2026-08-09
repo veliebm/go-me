@@ -68,10 +68,12 @@ form.addEventListener("submit", async (e) => {
   e.preventDefault();
   showError("");
 
+  // No dots: a dotted first segment parses as a real-looking hostname, which
+  // both Chrome and our interceptor refuse to treat as a shortlink.
   const key = normalizeKey(keyInput.value);
-  if (!key || !/^[\w.-]+(\/[\w.-]+)*$/.test(key)) {
+  if (!key || !/^[\w-]+(\/[\w-]+)*$/.test(key)) {
     showError(
-      "Shortlink can use letters, numbers, - _ . and / (e.g. todos, go/drive).",
+      "Shortlink can use letters, numbers, - _ and / (e.g. todos, go/drive).",
     );
     return;
   }
