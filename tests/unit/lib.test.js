@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { normalizeKey, resolveKey, escapeXml } from "../../lib.js";
+import { normalizeKey, resolveKey } from "../../lib.js";
 
 test("normalizeKey lowercases and trims whitespace", () => {
   assert.equal(normalizeKey("  Todos  "), "todos");
@@ -47,12 +47,4 @@ test("resolveKey prefers an exact match over the go/ fallback", () => {
 test("resolveKey returns null for unknown keys", () => {
   assert.equal(resolveKey({}, "nope"), null);
   assert.equal(resolveKey({ todos: "https://x.test" }, "todo"), null);
-});
-
-test("escapeXml escapes all five XML special characters", () => {
-  assert.equal(
-    escapeXml(`<a href="x">&'`),
-    "&lt;a href=&quot;x&quot;&gt;&amp;&apos;",
-  );
-  assert.equal(escapeXml("plain text"), "plain text");
 });

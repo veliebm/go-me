@@ -1,4 +1,4 @@
-import { normalizeKey, resolveKey, escapeXml } from "./lib.js";
+import { resolveKey } from "./lib.js";
 
 // Shortlinks are stored in chrome.storage.sync as one object:
 //   { "todos": "https://docs.google.com/...", "docs": "https://docs.google.com", "go/drive": "https://drive.google.com" }
@@ -30,35 +30,5 @@ chrome.webNavigation.onBeforeNavigate.addListener(async (details) => {
   const target = await resolve(url.hostname + url.pathname);
   if (target) {
     chrome.tabs.update(details.tabId, { url: target });
-  }
-});
-
-// --- Omnibox: type "go" + space + shortlink ---
-
-chrome.omnibox.onInputChanged.addListener(async (text, suggest) => {
-  const links = await getLinks();
-  const needle = normalizeKey(text);
-  const suggestions = Object.entries(links)
-    .filter(([key]) => key.includes(needle))
-    .slice(0, 8)
-    .map(([key, url]) => ({
-      content: key,
-      description: `${escapeXml(key)} — <url>${escapeXml(url)}</url>`,
-    }));
-  suggest(suggestions);
-});
-
-chrome.omnibox.onInputEntered.addListener(async (text, disposition) => {
-  const target =
-    (await resolve(text)) ??
-    "https://www.google.com/search?q=" + encodeURIComponent(text);
-
-  if (disposition === "currentTab") {
-    chrome.tabs.update({ url: target });
-  } else {
-    chrome.tabs.create({
-      url: target,
-      active: disposition === "newForegroundTab",
-    });
   }
 });

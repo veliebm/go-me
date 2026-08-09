@@ -10,18 +10,8 @@ export function normalizeKey(text) {
 }
 
 // Look up a typed shortlink in the links table.
-// "drive" also matches a saved "go/drive" so `go drive` works in the omnibox.
+// "drive" also matches a saved "go/drive" so typing just "drive" works.
 export function resolveKey(links, text) {
   const key = normalizeKey(text);
   return links[key] ?? links["go/" + key] ?? null;
-}
-
-// Omnibox suggestion descriptions are parsed as XML by Chrome.
-export function escapeXml(s) {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
 }
