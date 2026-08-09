@@ -72,10 +72,17 @@ form.addEventListener("submit", async (e) => {
 
   let url = urlInput.value.trim();
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  let parsed;
   try {
-    new URL(url);
+    parsed = new URL(url);
   } catch {
     showError("That doesn't look like a valid URL.");
+    return;
+  }
+  // A dotless target (https://wiki) would itself look like a shortlink to
+  // the navigation interceptor, so saving one can create redirect loops.
+  if (!parsed.hostname.includes(".") && parsed.hostname !== "localhost") {
+    showError("Target needs a full hostname, like example.com or localhost.");
     return;
   }
 

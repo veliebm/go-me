@@ -87,3 +87,26 @@ test("popup rejects an invalid shortlink", async ({
   await expect(page.locator("#error")).toBeVisible();
   await expect(page.locator("#list li")).toHaveCount(0);
 });
+
+test("popup rejects a dotless target URL but accepts localhost", async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/popup.html`);
+
+  // "wiki" gets https:// prepended, making a dotless host that the
+  // navigation interceptor would treat as a shortlink — a loop risk.
+  await page.fill("#key-input", "docs");
+  await page.fill("#url-input", "wiki");
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#error")).toBeVisible();
+  await expect(page.locator("#list li")).toHaveCount(0);
+
+  await page.fill("#url-input", "http://localhost:3000/dashboard");
+  await page.click("button[type=submit]");
+
+  await expect(page.locator("#list li")).toHaveCount(1);
+  await expect(page.locator("#error")).toBeHidden();
+});
