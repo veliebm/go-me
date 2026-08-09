@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "My Go Links",
   "version": "1.0.0",
-  "description": "Personal shortlinks: type docs/ or go/drive in the address bar.",
+  "description": "Personal shortlinks: type docs or go/drive in the address bar.",
   "permissions": ["storage", "webNavigation"],
   "background": {
     "service_worker": "background.js",
