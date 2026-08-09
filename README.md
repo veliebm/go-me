@@ -21,8 +21,9 @@ This extension isn't on the Web Store; load it unpacked:
 
 ## Usage
 
-Click the toolbar icon to open the popup: add a shortlink, click a saved
-link to open it, or delete one with ✕.
+Click the toolbar icon to open the popup: add a shortlink (the URL field is
+prefilled with the current tab), click a saved link to open it, or delete
+one with ✕.
 
 Then navigate by typing the key in the address bar. Both forms work:
 

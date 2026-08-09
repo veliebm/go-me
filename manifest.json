@@ -3,7 +3,7 @@
   "name": "Go Me!",
   "version": "1.0.0",
   "description": "Personal shortlinks: type docs or go/drive in the address bar.",
-  "permissions": ["storage", "webNavigation"],
+  "permissions": ["storage", "webNavigation", "activeTab"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
