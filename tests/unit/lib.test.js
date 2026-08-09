@@ -30,18 +30,10 @@ test("resolveKey finds an exact match", () => {
   assert.equal(resolveKey(links, "Todos/"), "https://example.com/todos");
 });
 
-test("resolveKey falls back to the go/ prefix", () => {
+test("resolveKey requires the full key — go/ is not special", () => {
   const links = { "go/drive": "https://drive.google.com" };
-  assert.equal(resolveKey(links, "drive"), "https://drive.google.com");
   assert.equal(resolveKey(links, "go/drive"), "https://drive.google.com");
-});
-
-test("resolveKey prefers an exact match over the go/ fallback", () => {
-  const links = {
-    drive: "https://example.com/exact",
-    "go/drive": "https://example.com/prefixed",
-  };
-  assert.equal(resolveKey(links, "drive"), "https://example.com/exact");
+  assert.equal(resolveKey(links, "drive"), null);
 });
 
 test("resolveKey returns null for unknown keys", () => {

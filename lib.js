@@ -20,8 +20,6 @@ export function googleSearchQuery(url) {
 }
 
 // Look up a typed shortlink in the links table.
-// "drive" also matches a saved "go/drive" so typing just "drive" works.
 export function resolveKey(links, text) {
-  const key = normalizeKey(text);
-  return links[key] ?? links["go/" + key] ?? null;
+  return links[normalizeKey(text)] ?? null;
 }

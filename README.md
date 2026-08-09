@@ -5,8 +5,6 @@ short name in the address bar to jump straight there:
 
 - `docs` → your saved docs link
 - `go/drive` → multi-segment keys work too
-- `drive` → also matches a saved `go/drive` (the `go/` prefix is optional
-  when typing)
 
 No server, no account. Links live in `chrome.storage.sync`, so they follow
 your Chrome profile across machines.
